@@ -1,0 +1,7 @@
+node_modules
+dist
+.next
+coverage
+bun.lock
+docs/*.pdf
+apps/api/prisma/migrations/**/*.sql

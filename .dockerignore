@@ -1,0 +1,12 @@
+# Never send secrets or host builds into the image build context.
+.env
+.env.*
+!.env.example
+**/node_modules
+**/dist
+**/.next
+**/*.tsbuildinfo
+.git
+docs
+*.md
+!README.md

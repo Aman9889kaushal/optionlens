@@ -1,0 +1,48 @@
+{
+  "name": "optionlens",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "postinstall": "bun scripts/patch-unrs.cjs",
+    "dev": "bun run build:engine && concurrently -k -n engine,api,web -c yellow,magenta,cyan \"bun run dev:engine\" \"bun run dev:api\" \"bun run dev:web\"",
+    "dev:engine": "bun run --filter @optionlens/engine dev",
+    "dev:api": "bun run --filter @optionlens/api dev",
+    "dev:web": "bun run --filter @optionlens/web dev",
+    "build": "bun run build:engine && bun run build:api && bun run build:web",
+    "build:engine": "bun run --filter @optionlens/engine build",
+    "build:api": "bun run --filter @optionlens/api build",
+    "build:web": "bun run --filter @optionlens/web build",
+    "start": "concurrently -k -n api,web -c magenta,cyan \"bun run start:api\" \"bun run start:web\"",
+    "start:api": "bun run --filter @optionlens/api start",
+    "start:web": "bun run --filter @optionlens/web start",
+    "typecheck": "bun run build:engine && bun run --filter @optionlens/engine typecheck && bun run --filter @optionlens/api typecheck && bun run --filter @optionlens/web typecheck",
+    "test": "bun run --filter @optionlens/engine test && bun run --filter @optionlens/api test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prisma:generate": "bun run --filter @optionlens/api prisma:generate",
+    "prisma:validate": "bun run --filter @optionlens/api prisma:validate",
+    "prisma:migrate": "bun run --filter @optionlens/api prisma:migrate"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@prisma/client": "7.10.1",
+    "@types/bun": "1.3.14",
+    "@types/jest": "30.0.0",
+    "@types/node": "^24.0.0",
+    "concurrently": "10.0.7",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "jest": "30.5.2",
+    "prettier": "3.10.1",
+    "prisma": "7.10.1",
+    "ts-jest": "29.4.15",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

@@ -1,0 +1,114 @@
+# OptionLens: `docker compose up --build` starts everything with no other steps.
+# Every variable has a development default, so a fresh clone works without a
+# .env file. Put real secrets (JWT_SECRET, OPENAI_API_KEY) in .env, never here.
+#
+# web  -> http://localhost:3000   (demo login: demo@optionlens.dev / OptionLens@2026)
+# api  -> http://localhost:4000/api
+#
+# Volume names are fixed so an existing local optionlens_postgres_data /
+# optionlens_mongo_data volume is reused (Compose prints a harmless warning)
+# and a fresh machine simply creates them.
+
+name: optionlens
+
+x-db-env: &db-env
+  POSTGRES_USER: ${POSTGRES_USER:-optionlens}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-optionlens}
+  POSTGRES_DB: ${POSTGRES_DB:-optionlens}
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment: *db-env
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-optionlens} -d ${POSTGRES_DB:-optionlens}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-optionlens}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-optionlens}
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-optionlens}:${POSTGRES_PASSWORD:-optionlens}@postgres:5432/${POSTGRES_DB:-optionlens}?schema=public
+      MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:-optionlens}:${MONGO_INITDB_ROOT_PASSWORD:-optionlens}@mongo:27017/optionlens?authSource=admin
+      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-optionlens-jwt-secret}
+      RISK_FREE_RATE: ${RISK_FREE_RATE:-0.065}
+      EXPLAIN_PROVIDER: ${EXPLAIN_PROVIDER:-mock}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-20000}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      DEMO_EMAIL: ${DEMO_EMAIL:-demo@optionlens.dev}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-OptionLens@2026}
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://localhost:4000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # Baked into the browser bundle, so it must be the URL the *browser* uses.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api}
+        NEXT_PUBLIC_RISK_FREE_RATE: ${RISK_FREE_RATE:-0.065}
+        NEXT_PUBLIC_DEMO_EMAIL: ${DEMO_EMAIL:-demo@optionlens.dev}
+        NEXT_PUBLIC_DEMO_PASSWORD: ${DEMO_PASSWORD:-OptionLens@2026}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+    name: optionlens_postgres_data
+  mongo_data:
+    name: optionlens_mongo_data
