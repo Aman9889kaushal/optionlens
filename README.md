@@ -222,3 +222,4 @@ Not yet published: it needs the owner's GitHub, hosting and database accounts. S
 - **The analysis inputs are the strategy's snapshot.** There is no what-if slider (the chosen nice-to-have is the IV smile chart).
 - **No end-to-end browser test suite.** The engine, CSV parser, AI guards and the Part B fixture have unit tests; the API flow was checked manually against the Docker stack.
 - **Windows tooling:** Jest 30's native `unrs-resolver` binding does not load on some Windows machines, so `postinstall` swaps in a pure-JS resolver (`scripts/patch-unrs.cjs`). Next.js builds with webpack for the same reason.
+# optionlens
