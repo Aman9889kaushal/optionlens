@@ -73,12 +73,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             {mode === "login" ? "Sign up" : "Log in"}
           </Link>
         </p>
-        {mode === "login" ? (
-          <p className="rounded-lg border border-slate-800 p-3 text-center text-xs text-slate-400">
-            Demo login: <b>{process.env.NEXT_PUBLIC_DEMO_EMAIL ?? "demo@optionlens.dev"}</b> /{" "}
-            <b>{process.env.NEXT_PUBLIC_DEMO_PASSWORD ?? "OptionLens@2026"}</b>
-          </p>
-        ) : null}
       </form>
     </main>
   );
